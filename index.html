@@ -25,7 +25,7 @@ body { margin: 0; }
 button, input, textarea { font: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: default; }
-button:focus-visible, input:focus-visible, textarea:focus-visible, .search:focus-within {
+button:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible, .search:focus-within {
   outline: 2px solid #23816c;
   outline-offset: 3px;
 }
@@ -33,13 +33,31 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, .search:focus
 .skip { position: absolute; top: -60px; left: 14px; z-index: 10; background: white; padding: 12px; }
 .skip:focus { top: 8px; }
 .layout { display: grid; grid-template-columns: 256px minmax(0, 1fr); min-height: 100vh; }
+.layout:has(.menu-panel:not([open])) { grid-template-columns: 72px minmax(0, 1fr); }
 .sidebar {
   align-self: start; position: sticky; top: 0; height: 100dvh;
-  display: flex; flex-direction: column; padding: 28px 16px;
-  background: #edf3ef; border-right: 1px solid var(--stroke);
-  overflow-y: auto;
+  padding: 19px 12px; background: #edf3ef; border-right: 1px solid var(--stroke); overflow-y: auto;
 }
-.brand { display: flex; align-items: center; gap: 12px; margin: 0 9px 29px; }
+.menu-panel[open] { display: flex; flex-direction: column; min-height: 100%; }
+.menu-body { display: flex; flex-direction: column; flex: 1; }
+.brand {
+  display: flex; align-items: center; gap: 10px; margin: 0 0 16px;
+  padding: 6px; border-radius: 12px; cursor: pointer; list-style: none;
+}
+.brand::-webkit-details-marker, .study-extras summary::-webkit-details-marker { display: none; }
+.brand:hover { background: #e2ede5; }
+.brand::after, .study-extras summary::after {
+  content: ""; width: 7px; height: 7px; border: solid #416958; border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg); flex: none; margin: 0 5px 4px auto;
+}
+.menu-panel[open] > .brand::after, .study-extras[open] > summary::after {
+  transform: rotate(225deg); margin-block: 5px 0;
+}
+.menu-label { display: none; }
+@media (min-width: 781px) {
+  .menu-panel:not([open]) .brand-label, .menu-panel:not([open]) > .brand::after { display: none; }
+  .menu-panel:not([open]) > .brand { justify-content: center; padding: 4px 0; }
+}
 .brand-icon {
   width: 42px; height: 42px; border-radius: 12px; flex: none;
   display: grid; place-content: center; background: #174f43; color: white;
@@ -129,8 +147,11 @@ dialog textarea { resize: vertical; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
 @media (max-width: 780px) {
   .layout { display: block; }
-  .sidebar { position: static; height: auto; padding: 15px 13px 9px; border-right: 0; border-bottom: 1px solid var(--stroke); }
-  .brand { margin-bottom: 12px; }
+  .sidebar { position: static; height: auto; padding: 5px 10px; border-right: 0; border-bottom: 1px solid var(--stroke); }
+  .brand { margin: 0; }
+  .brand::after { margin-left: 0; }
+  .menu-label { display: block; margin-left: auto; font-size: .88rem; color: var(--accent); font-weight: 650; }
+  .menu-panel[open] .menu-body { padding: 5px 3px 7px; }
   nav { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; }
   .nav-button { white-space: normal; gap: 7px; padding: 8px; }
   .nav-button[data-view="favorites"], .nav-button[data-view="hidden"] { order: -1; }
@@ -153,44 +174,38 @@ dialog textarea { resize: vertical; }
   margin-inline: auto;
   padding: 45px clamp(20px, 5vw, 68px) 55px;
 }
-.study-title { margin-bottom: 24px; }
-.study-title p { color: var(--muted); margin: 0; line-height: 1.5; }
-.study-overview { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 16px; }
 .study-plan {
-  color: #f3fbf6; border-radius: 22px; padding: 26px;
-  background: radial-gradient(ellipse at 100% 5%, #307b61 0%, #184e41 53%, #163f36 100%);
+  color: #f3fbf6; border-radius: 22px; padding: clamp(23px, 5vw, 44px);
+  background: radial-gradient(ellipse at 100% 5%, #337e63 0%, #184e41 52%, #163f36 100%);
 }
-.study-plan h2 { margin: 0 0 18px; font-size: 1.35rem; }
-.study-fields { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; }
-.study-fields label { font-size: .9rem; display: grid; min-width: 0; gap: 7px; }
-.study-fields select {
-  width: 100%; min-width: 0; font: inherit; color: #173a31;
-  appearance: none; padding: 10px 30px 10px 11px;
-  background: #f5fbf7 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23155e4d' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 8px center no-repeat;
-  border: 1px solid #bad7c9; border-radius: 8px; min-height: 42px;
-}
-.study-fields select:focus-visible { outline: 2px solid #e6f2bc; outline-offset: 2px; }
-.study-start { display: flex; flex-wrap: wrap; gap: 9px 13px; align-items: center; margin-top: 18px; }
+.study-plan h1 { margin: 0 0 12px; }
+.study-plan p { margin: 0; color: #e5f2e9; line-height: 1.5; }
+.study-start { display: flex; flex-wrap: wrap; gap: 9px 16px; align-items: center; margin-top: 21px; }
 .study-start span { color: #e0f0e7; font-size: .9rem; }
-.study-start-button { background: #dceda9; color: #1c3d2c; border-color: #dceda9; min-height: 43px; }
-.study-start-button:hover:not(:disabled) { background: #ebf7c6; }
-.resume { margin-top: 13px; }
-.study-message { color: white; margin-bottom: 0; }
-.study-totals {
-  background: white; border: 1px solid var(--stroke); border-radius: 22px;
-  padding: 24px; display: flex; flex-direction: column; justify-content: center; gap: 19px;
+.study-start-button {
+  background: #dceda9; color: #1c3d2c; border-color: #dceda9; min-height: 47px;
+  padding: 11px 17px; font-size: 1rem;
 }
-.daily-progress div { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; margin-bottom: 9px; }
-.daily-progress div span { font-size: .87rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-progress { appearance: none; height: 9px; border: 0; border-radius: 99px; width: 100%; background: #e5eee9; color: #3b8e6a; overflow: hidden; }
-progress::-webkit-progress-bar { background: #e5eee9; }
-progress::-webkit-progress-value { background: #3b8e6a; border-radius: 99px; }
-progress::-moz-progress-bar { background: #3b8e6a; border-radius: 99px; }
-.study-totals dl, .recap dl { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 12px; margin: 0; }
-.study-totals dl > div { border-radius: 12px; background: #f0f6f3; padding: 10px; }
-.study-totals dt, .recap dt { font-size: .86rem; color: var(--muted); }
-.study-totals dd, .recap dd { margin: 3px 0 0; font-size: 1.45rem; font-weight: 750; font-variant-numeric: tabular-nums; }
-.study-quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+.study-start-button:hover:not(:disabled) { background: #ebf7c6; }
+.study-plan .study-message { color: white; margin-top: 13px; }
+.study-extras { margin-top: 13px; border: 1px solid var(--stroke); border-radius: 13px; background: white; }
+.study-extras summary {
+  display: flex; align-items: center; gap: 9px; min-height: 48px; list-style: none; cursor: pointer;
+  color: var(--text); font-size: .94rem; font-weight: 650; padding: 10px 15px; border-radius: 13px;
+}
+.study-extras summary span { margin-left: auto; color: var(--muted); font-size: .82rem; font-weight: normal; }
+.study-extras summary::after { margin-left: 3px; }
+.study-extras-body { border-top: 1px solid var(--stroke); padding: 14px; }
+.study-range { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
+.study-range label { color: var(--muted); font-size: .9rem; }
+.study-range select {
+  width: min(100%, 290px); font: inherit; color: #173a31;
+  appearance: none; padding: 10px 30px 10px 11px; min-height: 42px;
+  background: #f5fbf7 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23155e4d' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 8px center no-repeat;
+  border: 1px solid #bad7c9; border-radius: 8px;
+}
+.study-range select:focus-visible { outline: 2px solid #23816c; outline-offset: 2px; }
+.study-quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
 .study-link {
   text-align: left; display: flex; gap: 11px; align-items: center; padding: 14px;
   color: var(--accent); background: #fff; border: 1px solid var(--stroke);
@@ -198,14 +213,11 @@ progress::-moz-progress-bar { background: #3b8e6a; border-radius: 99px; }
 }
 .study-link:hover:not(:disabled) { background: #eaf4ee; }
 .study-link:disabled { color: var(--muted); }
-.study-link strong, .study-link small { display: block; }
-.study-link small { color: var(--muted); margin-top: 4px; font-size: .8rem; }
 .study-link b { margin-left: auto; font-variant-numeric: tabular-nums; }
 .quiz, .recap { max-width: 740px; margin-inline: auto; }
-.quiz-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 8px; }
+.quiz-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 13px; }
 .quiz-top > span { font-size: .84rem; color: var(--muted); }
 .quiz-top > strong { color: var(--accent); font-size: .92rem; }
-.quiz-bar { display: block; margin-bottom: 17px; }
 .quiz-card, .recap { border: 1px solid var(--stroke); border-radius: 22px; padding: 27px; background: white; box-shadow: 0 12px 30px #2142350b; }
 .quiz-term { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
 .quiz-term h1 {
@@ -239,18 +251,16 @@ progress::-moz-progress-bar { background: #3b8e6a; border-radius: 99px; }
 .quiz-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 17px; }
 .recap { text-align: center; padding-block: 36px; }
 .recap-icon { width: 43px; height: 43px; border-radius: 12px; display: grid; place-items: center; margin: 0 auto 14px; color: var(--accent); background: var(--accent-light); }
-.recap dl { margin: 21px 0; }
+.recap dl { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 12px; margin: 21px 0; }
+.recap dt { font-size: .86rem; color: var(--muted); }
+.recap dd { margin: 3px 0 0; font-size: 1.45rem; font-weight: 750; font-variant-numeric: tabular-nums; }
 .recap .quiz-actions { justify-content: center; }
-@media (max-width: 860px) {
-  .study-overview { grid-template-columns: minmax(0, 1fr); }
-}
 @media (max-width: 580px) {
   .study { padding: 23px 13px 35px; }
-  .study-plan, .study-totals, .quiz-card, .recap { padding: 17px; border-radius: 15px; }
+  .study-plan, .quiz-card, .recap { padding: 18px; border-radius: 15px; }
   .choices { grid-template-columns: minmax(0, 1fr); gap: 7px; }
   .choice { min-height: 47px; padding: 7px 10px; }
   .study-link { padding: 10px; gap: 7px; }
-  .study-link small { display: none; }
   .nav-button[data-view="study"] { order: -2; grid-column: 1 / -1; }
 }
 
@@ -260,12 +270,19 @@ progress::-moz-progress-bar { background: #3b8e6a; border-radius: 99px; }
 <a class="skip" href="#main">跳到词汇列表</a>
 <div class="layout">
   <aside class="sidebar">
-    <div class="brand"><span class="brand-icon" aria-hidden="true">Aa</span><span><strong>硕士英语词汇本</strong><small>东北大学</small></span></div>
-    <nav id="navigation" aria-label="词汇分类"></nav>
-    <div class="storage"><span class="status-dot" aria-hidden="true"></span><span id="storage-status">进度保存在此浏览器</span></div>
+    <details id="menu" class="menu-panel">
+      <summary class="brand" aria-label="词汇菜单">
+        <span class="brand-icon" aria-hidden="true">Aa</span><span class="brand-label"><strong>硕士英语词汇本</strong><small>东北大学</small></span>
+        <span class="menu-label">菜单</span>
+      </summary>
+      <div class="menu-body">
+        <nav id="navigation" aria-label="词汇分类"></nav>
+        <div class="storage"><span class="status-dot" aria-hidden="true"></span><span id="storage-status">进度保存在此浏览器</span></div>
+      </div>
+    </details>
   </aside>
   <main id="main">
-    <div class="topbar"><div class="breadcrumb" id="breadcrumb">词汇本</div><button class="button button-primary" id="export" type="button">导出 Word</button></div>
+    <div class="topbar" id="topbar"><div class="breadcrumb" id="breadcrumb">词汇本</div><button class="button button-primary" id="export" type="button">导出 Word</button></div>
     <div id="study" class="study" hidden></div>
     <div id="catalog" class="content">
       <header class="heading"><h1 id="view-title"></h1><p id="view-info"></p></header>
@@ -316,7 +333,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
 const groups = JSON.parse(document.querySelector("#records").textContent);
 const views = {
-  study: ["开始背词", "用四选一练习今天的词汇。", "study"],
+  study: ["背单词", "", "study"],
   core: ["课文重点词汇", "6 个单元的重点单词、短语和常用搭配。", "book"],
   analysis: ["课文解析词汇", "按单元查找原句和解析里的词汇与搭配。", "list"],
   similar: ["易混词与近义短语", "按用法对照容易混淆的单词和短语。", "compare"],
@@ -348,6 +365,10 @@ const escapeHtml = value => value.replace(/[&<>"']/g, char => ({
 const byId = id => document.getElementById(id);
 const list = byId("entries");
 const nav = byId("navigation");
+const menu = byId("menu");
+const compactNavigation = window.matchMedia("(max-width: 780px)");
+menu.open = !compactNavigation.matches;
+compactNavigation.addEventListener("change", event => { menu.open = !event.matches; });
 const search = byId("search");
 const undo = byId("undo");
 const exportButton = byId("export");
@@ -458,7 +479,7 @@ function render() {
   byId("catalog").hidden = current === "study";
   byId("study").hidden = current !== "study";
   byId("breadcrumb").textContent = `词汇本 / ${title}`;
-  exportButton.hidden = current === "study";
+  byId("topbar").hidden = current === "study";
   if (current === "study") {
     renderNav();
     study.renderScreen();
@@ -502,13 +523,18 @@ function nextVisibleId(row) {
 }
 nav.addEventListener("click", event => {
   const button = event.target.closest("[data-view]");
-  if (!button || button.dataset.view === current) return;
+  if (!button) return;
   const keyboard = event.detail === 0;
+  if (compactNavigation.matches) {
+    if (keyboard) menu.querySelector("summary").focus({ preventScroll: true });
+    menu.open = false;
+  }
+  if (button.dataset.view === current) return;
   current = button.dataset.view;
   search.value = "";
   save();
   render();
-  if (keyboard) nav.querySelector(`[data-view="${current}"]`).focus({ preventScroll: true });
+  if (keyboard && menu.open) nav.querySelector(`[data-view="${current}"]`).focus({ preventScroll: true });
   window.scrollTo(0, 0);
 });
 search.addEventListener("input", render);
@@ -725,11 +751,20 @@ function createStudy(saved = {}) {
   const masteredHere = new Set(validIds(saved.masteredHere));
   let logDay = saved.logDay === today() ? saved.logDay : today();
   let todayIds = new Set(logDay === saved.logDay ? validIds(saved.todayIds) : []);
-  let source = validSource(saved.source);
-  let size = [10, 15, 30].includes(saved.size) ? saved.size : 15;
+  const regularSources = Object.entries(sources).filter(([key]) => key !== "favorites" && key !== "mistakes");
+  let source = regularSources.some(([key]) => key === saved.source) ? saved.source : "core";
   let run = saved.run?.queue?.length && saved.run.queue.every(id => rowsById.has(id)) ? saved.run : null;
-  let showSetup = false;
+  let showSetup = saved.home ?? !run;
+  let scopeChanged = Boolean(saved.scopeChanged);
+  let showExtras = false;
   let playlistMessage = "";
+  if (run && !run.continuous && run.pos < run.queue.length) {
+    const remaining = new Set(run.queue);
+    for (const entry of queueFor(run.source)) {
+      if (!remaining.has(entry.id)) run.queue.push(entry.id);
+    }
+    run.continuous = true;
+  }
 
   function syncDay() {
     const currentDay = today();
@@ -744,7 +779,7 @@ function createStudy(saved = {}) {
   }
   function snapshot() {
     syncDay();
-    return { source, size, logDay, todayIds: [...todayIds], history: Object.fromEntries(history), masteredHere: [...masteredHere], run };
+    return { source, home: showSetup, scopeChanged, logDay, todayIds: [...todayIds], history: Object.fromEntries(history), masteredHere: [...masteredHere], run };
   }
   function selectable(entry, key) {
     if (hidden.has(entry.id) || !meaningFor(entry)) return false;
@@ -798,12 +833,13 @@ function createStudy(saved = {}) {
     return shuffle(choices);
   }
   function start(key, eligible) {
-    source = validSource(key);
-    const cards = queueFor(source, eligible);
+    const selectedSource = validSource(key);
+    const cards = queueFor(selectedSource, eligible);
     if (!cards.length) {
-      playlistMessage = source === "favorites" ? "收藏夹里还没有可练的词条。先收藏一条带释义的词。" :
-        source === "mistakes" ? "错词本已经清空。" : "当前范围没有可练的词条。";
+      playlistMessage = selectedSource === "favorites" ? "收藏夹里还没有可练的词条。先收藏一条带释义的词。" :
+        selectedSource === "mistakes" ? "错词本已经清空。" : "当前范围没有可练的词条，可以展开菜单换个范围。";
       showSetup = true;
+      showExtras = true;
       draw();
       return;
     }
@@ -816,12 +852,22 @@ function createStudy(saved = {}) {
     };
     const scheduled = cards.sort((a, b) => priority(a) - priority(b));
     run = {
-      source, queue: scheduled.slice(0, size).map(entry => entry.id), pos: 0,
-      choices: [], picked: null, graded: [], mastered: 0,
+      source: selectedSource, queue: scheduled.map(entry => entry.id), pos: 0,
+      choices: [], picked: null, graded: [], mastered: 0, continuous: true,
     };
+    scopeChanged = false;
     showSetup = false;
     playlistMessage = "";
     draw(true);
+  }
+  function begin() {
+    if (!scopeChanged && run && run.pos < run.queue.length) {
+      showSetup = false;
+      playlistMessage = "";
+      draw(true);
+    } else {
+      start(source);
+    }
   }
   function activeEntry() {
     if (!run) return;
@@ -863,50 +909,38 @@ function createStudy(saved = {}) {
     run.picked = null;
     draw(true);
   }
-  function sectionProgress() {
-    const done = todayCount();
-    return `<div class="daily-progress">
-        <div><strong>今日进度</strong><span>${done} / ${size} 词</span></div>
-        <progress max="${size}" value="${Math.min(size, done)}" aria-label="今日练习进度"></progress>
-      </div>`;
-  }
   function renderSetup() {
-    const count = queueFor(source).length;
+    const canResume = !scopeChanged && run && run.pos < run.queue.length;
+    const activeScope = sources[canResume ? run.source : source];
     const mistakeCount = queueFor("mistakes").length;
     const faveCount = queueFor("favorites").length;
     const masteredCount = [...masteredHere].filter(id => hidden.has(id)).length;
-    const setupSelect = Object.entries(sources).map(([id, label]) =>
+    const setupSelect = regularSources.map(([id, label]) =>
       `<option value="${id}"${id === source ? " selected" : ""}>${escapeHtml(label)}</option>`).join("");
     screen.innerHTML = `
-      <header class="study-title"><h1>开始背词</h1><p>选一个范围，每次专心练一组。</p></header>
-      <div class="study-overview">
-        <section class="study-plan">
-          <h2>今天练什么</h2>
-          <div class="study-fields">
-            <label>练习范围<select id="study-source">${setupSelect}</select></label>
-            <label>每组词数<select id="study-size">${[10, 15, 30].map(value =>
-              `<option${size === value ? " selected" : ""} value="${value}">${value} 词</option>`).join("")}</select></label>
+      <section class="study-plan">
+        <h1>开始背单词</h1>
+        <p>${escapeHtml(activeScope)}${canResume ? " · 可接着上次背" : ""}</p>
+        <div class="study-start">
+          <button type="button" class="button study-start-button" data-study="start">开始背单词</button>
+          <span>今天已练 ${todayCount()} 词</span>
+        </div>
+        ${playlistMessage ? `<p class="study-message" role="status">${escapeHtml(playlistMessage)}</p>` : ""}
+      </section>
+      <details class="study-extras"${showExtras ? " open" : ""}>
+        <summary>词库与复习<span>${masteredCount} 个已掌握</span></summary>
+        <div class="study-extras-body">
+          <div class="study-range"><label for="study-source">练习范围</label><select id="study-source">${setupSelect}</select></div>
+          <div class="study-quick">
+            <button type="button" data-study="mistakes" class="study-link"${mistakeCount ? "" : " disabled"}>
+              ${svg("clock")}<span><strong>错词复习</strong></span><b>${mistakeCount}</b>
+            </button>
+            <button type="button" data-study="favorites" class="study-link"${faveCount ? "" : " disabled"}>
+              ${svg("star")}<span><strong>练收藏词</strong></span><b>${faveCount}</b>
+            </button>
           </div>
-          <div class="study-start">
-            <button type="button" class="button study-start-button" data-study="start"${count ? "" : " disabled"}>开始练习</button>
-            <span>${count.toLocaleString("en-US")} 个可练词条</span>
-          </div>
-          ${playlistMessage ? `<p class="study-message" role="status">${escapeHtml(playlistMessage)}</p>` : ""}
-          ${run && run.pos < run.queue.length ? '<button type="button" class="button resume" data-study="resume">继续上次练习</button>' : ""}
-        </section>
-        <section class="study-totals">
-          ${sectionProgress()}
-          <dl><div><dt>已掌握</dt><dd>${masteredCount}</dd></div><div><dt>待练错词</dt><dd>${mistakeCount}</dd></div></dl>
-        </section>
-      </div>
-      <div class="study-quick">
-        <button type="button" data-study="mistakes" class="study-link" ${mistakeCount ? "" : "disabled"}>
-          ${svg("clock")}<span><strong>错词复习</strong><small>再练不认识和选错的词</small></span><b>${mistakeCount}</b>
-        </button>
-        <button type="button" data-study="favorites" class="study-link" ${faveCount ? "" : "disabled"}>
-          ${svg("star")}<span><strong>练收藏词</strong><small>集中复习收藏夹里的词</small></span><b>${faveCount}</b>
-        </button>
-      </div>`;
+        </div>
+      </details>`;
   }
   function renderCard(entry) {
     const [term, definition, collocation] = valuesFor(entry);
@@ -914,8 +948,6 @@ function createStudy(saved = {}) {
     const answered = run.picked !== null;
     const correct = answered && run.picked >= 0 && run.choices[run.picked].correct;
     const active = favorites.has(entry.id);
-    const max = run.queue.length;
-    const progress = Math.min(run.pos + 1, max);
     const keyHints = ["A", "B", "C", "D"];
     const choices = run.choices.map((item, i) => {
       const isCorrect = answered && item.correct;
@@ -928,10 +960,9 @@ function createStudy(saved = {}) {
     screen.innerHTML = `
       <div class="quiz">
         <div class="quiz-top">
-          <button class="button" data-study="setup" type="button">练习设置</button>
-          <span>${escapeHtml(sources[run.source])}</span><strong>第 ${progress} / ${max} 词</strong>
+          <button class="button" data-study="setup" type="button">返回首页</button>
+          <span>${escapeHtml(sources[run.source])}</span><strong>今天已练 ${todayCount()} 词</strong>
         </div>
-        <progress class="quiz-bar" max="${max}" value="${run.pos + Number(answered)}" aria-label="本组练习进度"></progress>
         <section class="quiz-card" aria-label="词汇题目">
           <div class="quiz-term"><h1 lang="en" tabindex="-1" id="quiz-word">${escapeHtml(term)}</h1>
             <button class="action sound" type="button" data-study="speak" aria-label="播放发音" title="播放发音">${svg("sound")}</button>
@@ -957,14 +988,14 @@ function createStudy(saved = {}) {
     screen.innerHTML = `
       <div class="recap">
         <span class="recap-icon">${svg("check")}</span>
-        <h1>本组练习完成</h1>
+        <h1>当前范围练完了</h1>
         <dl><div><dt>答对</dt><dd>${correct} / ${run.graded.length}</dd></div>
           <div><dt>已掌握</dt><dd>${run.mastered}</dd></div>
           <div><dt>待练错词</dt><dd>${mistakes}</dd></div></dl>
         <div class="quiz-actions">
-          <button type="button" class="button" data-study="setup">返回练习设置</button>
-          ${mistakes ? '<button type="button" class="button button-primary" data-study="retry">重练本组错词</button>' :
-            '<button type="button" class="button button-primary" data-study="again">继续下一组</button>'}
+          <button type="button" class="button" data-study="setup">返回首页</button>
+          ${mistakes ? '<button type="button" class="button button-primary" data-study="retry">重练错词</button>' :
+            '<button type="button" class="button button-primary" data-study="again">继续背单词</button>'}
         </div>
       </div>`;
   }
@@ -1004,14 +1035,17 @@ function createStudy(saved = {}) {
     window.speechSynthesis.cancel();
     window.speechSynthesis.speak(utterance);
   }
+  screen.addEventListener("toggle", event => {
+    if (event.target.matches(".study-extras")) showExtras = event.target.open;
+  }, true);
   screen.addEventListener("change", event => {
-    if (event.target.id === "study-source") source = validSource(event.target.value);
-    else if (event.target.id === "study-size") size = Number(event.target.value);
-    else return;
+    if (event.target.id !== "study-source") return;
+    source = validSource(event.target.value);
+    scopeChanged = Boolean(run && run.source !== source);
     playlistMessage = "";
-    const field = event.target.id;
+    showExtras = true;
     draw();
-    byId(field)?.focus({ preventScroll: true });
+    byId("study-source")?.focus({ preventScroll: true });
   });
   screen.addEventListener("click", event => {
     const button = event.target.closest("button");
@@ -1021,13 +1055,12 @@ function createStudy(saved = {}) {
       return;
     }
     switch (button.dataset.study) {
-      case "start": start(source); break;
+      case "start": begin(); break;
       case "mistakes": start("mistakes"); break;
       case "favorites": start("favorites"); break;
       case "retry": start("mistakes", new Set(run.graded.filter(result => !result.correct).map(result => result.id))); break;
       case "again": start(run.source); break;
-      case "resume": showSetup = false; draw(true); break;
-      case "setup": showSetup = true; playlistMessage = ""; draw(); break;
+      case "setup": showSetup = true; showExtras = false; playlistMessage = ""; draw(); break;
       case "speak": speak(); break;
       case "reveal": answer(-1); break;
       case "next": next(false); break;
