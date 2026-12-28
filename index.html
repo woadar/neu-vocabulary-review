@@ -87,6 +87,7 @@ main { min-width: 0; }
   background: var(--paper); border-bottom: 1px solid var(--stroke);
 }
 .breadcrumb { font-size: .88rem; color: var(--muted); }
+.topbar-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .button {
   border: 1px solid #cbdcd5; background: var(--paper); color: var(--accent);
   border-radius: 8px; padding: 9px 13px; font-size: .88rem; font-weight: 650;
@@ -282,7 +283,13 @@ dialog textarea { resize: vertical; }
     </details>
   </aside>
   <main id="main">
-    <div class="topbar" id="topbar"><div class="breadcrumb" id="breadcrumb">词汇本</div><button class="button button-primary" id="export" type="button">导出 Word</button></div>
+    <div class="topbar" id="topbar">
+      <div class="breadcrumb" id="breadcrumb">词汇本</div>
+      <div class="topbar-actions">
+        <button class="button" id="toggle-chinese" type="button">隐藏中文</button>
+        <button class="button button-primary" id="export" type="button">导出 Word</button>
+      </div>
+    </div>
     <div id="study" class="study" hidden></div>
     <div id="catalog" class="content">
       <header class="heading"><h1 id="view-title"></h1><p id="view-info"></p></header>
@@ -372,6 +379,7 @@ compactNavigation.addEventListener("change", event => { menu.open = !event.match
 const search = byId("search");
 const undo = byId("undo");
 const exportButton = byId("export");
+const chineseButton = byId("toggle-chinese");
 const editor = byId("editor");
 const storageKey = "neu-vocabulary-review.v1";
 const rowsById = new Map();
@@ -397,6 +405,7 @@ function validIds(value) {
 const hidden = new Set(validIds(stored.hidden));
 const favorites = new Set(validIds(stored.favorites));
 const hiddenOrder = validIds(stored.hiddenOrder).filter(id => hidden.has(id));
+let hideChinese = stored.hideChinese === true;
 const edits = new Map(Object.entries(stored.edits || {}).filter(([id, values]) =>
   rowsById.has(id) && Array.isArray(values) && values.length === rowsById.get(id).values.length &&
   values.every(value => typeof value === "string")
@@ -412,7 +421,7 @@ function showStorageError() {
 function save() {
   try {
     localStorage.setItem(storageKey, JSON.stringify({
-      interfaceVersion: 2, study: study.snapshot(), view: current, hidden: [...hidden], hiddenOrder, favorites: [...favorites],
+      interfaceVersion: 2, study: study.snapshot(), view: current, hidden: [...hidden], hiddenOrder, favorites: [...favorites], hideChinese,
       edits: Object.fromEntries(edits),
     }));
     document.querySelector(".storage").removeAttribute("data-error");
@@ -428,6 +437,14 @@ function notice(message) {
   toast.hidden = false;
   noticeTimer = setTimeout(() => { toast.hidden = true; }, 3000);
 }
+function toggleChinese() {
+  hideChinese = !hideChinese;
+  study.clearChinesePreview();
+  save();
+  render();
+}
+chineseButton.addEventListener("click", toggleChinese);
+
 function valuesFor(entry) {
   return edits.get(entry.id) || entry.values;
 }
@@ -457,7 +474,14 @@ function renderNav() {
 }
 function renderEntry(entry) {
   const { id, group } = entry;
-  const [term, meaning, detail] = valuesFor(entry).map(escapeHtml);
+  const [rawTerm, rawMeaning, rawDetail] = valuesFor(entry);
+  const term = escapeHtml(rawTerm);
+  const meaning = hideChinese
+    ? rawMeaning?.match(/\b(?:adj|adv|prep|pron|conj|aux|det|vi|vt|n|v)\./giu)?.join(" ") ?? ""
+    : rawMeaning;
+  const detail = hideChinese && group.section !== "options"
+    ? rawDetail?.split(/\p{Script=Han}/u, 1)[0].replace(/[\s，、；。！？：“‘（【《]+$/u, "")
+    : rawDetail;
   const starred = favorites.has(id);
   const isHidden = hidden.has(id);
   const action = isHidden ? "恢复" : "隐藏";
@@ -466,8 +490,8 @@ function renderEntry(entry) {
     <button class="record-main ${kind}" type="button" data-action="visibility" title="${action}词条"
       aria-label="${action}词条 ${term}">
       <span class="term" lang="en">${term}</span>
-      ${meaning === undefined ? "" : `<span class="definition">${meaning}</span>`}
-      ${detail === undefined ? "" : `<span class="${kind === "option" ? "question" : "detail"}">${detail}</span>`}
+      ${rawMeaning === undefined ? "" : `<span class="definition">${escapeHtml(meaning)}</span>`}
+      ${rawDetail === undefined ? "" : `<span class="${kind === "option" ? "question" : "detail"}">${escapeHtml(detail)}</span>`}
     </button>
     <button class="action" type="button" data-action="favorite" aria-pressed="${starred}"
       aria-label="${starred ? "取消收藏" : "收藏"} ${term}" title="${starred ? "取消收藏" : "收藏"}">${svg("star")}</button>
@@ -480,6 +504,7 @@ function render() {
   byId("study").hidden = current !== "study";
   byId("breadcrumb").textContent = `词汇本 / ${title}`;
   byId("topbar").hidden = current === "study";
+  chineseButton.textContent = hideChinese ? "显示中文" : "隐藏中文";
   if (current === "study") {
     renderNav();
     study.renderScreen();
@@ -757,6 +782,7 @@ function createStudy(saved = {}) {
   let showSetup = saved.home ?? !run;
   let scopeChanged = Boolean(saved.scopeChanged);
   let showExtras = false;
+  let chinesePreview = false;
   let playlistMessage = "";
   if (run && !run.continuous && run.pos < run.queue.length) {
     const remaining = new Set(run.queue);
@@ -832,6 +858,12 @@ function createStudy(saved = {}) {
     }
     return shuffle(choices);
   }
+  function clearChinesePreview() {
+    chinesePreview = false;
+  }
+  function chineseMasked() {
+    return hideChinese && !chinesePreview;
+  }
   function start(key, eligible) {
     const selectedSource = validSource(key);
     const cards = queueFor(selectedSource, eligible);
@@ -858,6 +890,7 @@ function createStudy(saved = {}) {
     scopeChanged = false;
     showSetup = false;
     playlistMessage = "";
+    clearChinesePreview();
     draw(true);
   }
   function begin() {
@@ -874,13 +907,14 @@ function createStudy(saved = {}) {
     while (run.pos < run.queue.length && hidden.has(run.queue[run.pos]) && run.picked === null) {
       run.pos++;
       run.choices = [];
+      clearChinesePreview();
     }
     const id = run.queue[run.pos];
     return id && rowsById.get(id);
   }
   function answer(choiceIndex) {
     const entry = activeEntry();
-    if (!entry || run.picked !== null) return;
+    if (!entry || run.picked !== null || chineseMasked()) return;
     const choice = run.choices[choiceIndex];
     const correct = Boolean(choice?.correct);
     syncDay();
@@ -907,6 +941,7 @@ function createStudy(saved = {}) {
     run.pos++;
     run.choices = [];
     run.picked = null;
+    clearChinesePreview();
     draw(true);
   }
   function renderSetup() {
@@ -946,6 +981,7 @@ function createStudy(saved = {}) {
     const [term, definition, collocation] = valuesFor(entry);
     if (!run.choices.length) run.choices = createChoices(entry);
     const answered = run.picked !== null;
+    const masked = chineseMasked();
     const correct = answered && run.picked >= 0 && run.choices[run.picked].correct;
     const active = favorites.has(entry.id);
     const keyHints = ["A", "B", "C", "D"];
@@ -969,16 +1005,20 @@ function createStudy(saved = {}) {
             <button class="action" type="button" data-study="favorite" aria-pressed="${active}"
               aria-label="${active ? "取消收藏" : "收藏"}" title="${active ? "取消收藏" : "收藏"}">${svg("star")}</button>
           </div>
-          <p class="quiz-prompt">选择这个词的中文释义</p>
-          <div class="choices">${choices}</div>
-          ${answered ? `
+          <p class="quiz-prompt">${masked ? "先回想这个词的中文释义" : "选择这个词的中文释义"}</p>
+          <div class="choices"${masked ? " hidden" : ""}>${choices}</div>
+          ${answered && !masked ? `
             <div class="answer-panel ${correct ? "answer-good" : "answer-review"}" role="status">
               <div><strong>${correct ? "答对了" : "已加入错词复习"}</strong><span>${escapeHtml(definition)}</span></div>
               ${collocation && entry.group.section !== "options" ? `<p>${escapeHtml(collocation)}</p>` : ""}
             </div>` : ""}
-          <div class="quiz-actions">${answered ?
-            '<button type="button" class="button" data-study="master">已掌握，移出练习</button><button type="button" class="button button-primary" data-study="next">下一词</button>' :
-            '<button type="button" class="button" data-study="reveal">不认识，看答案</button>'}</div>
+          <div class="quiz-actions">
+            <button type="button" class="button" data-study="toggle-chinese">${hideChinese ? "显示中文" : "隐藏中文"}</button>
+            ${masked ? '<button type="button" class="button" data-study="preview-chinese">查看本词释义选项</button>' : ""}
+            ${answered ?
+              `${masked ? "" : '<button type="button" class="button" data-study="master">已掌握，移出练习</button>'}<button type="button" class="button button-primary" data-study="next">下一词</button>` :
+              masked ? "" : '<button type="button" class="button" data-study="reveal">不认识，看答案</button>'}
+          </div>
         </section>
       </div>`;
   }
@@ -1062,6 +1102,15 @@ function createStudy(saved = {}) {
       case "again": start(run.source); break;
       case "setup": showSetup = true; showExtras = false; playlistMessage = ""; draw(); break;
       case "speak": speak(); break;
+      case "toggle-chinese":
+        toggleChinese();
+        screen.querySelector("[data-study=toggle-chinese]")?.focus({ preventScroll: true });
+        break;
+      case "preview-chinese":
+        chinesePreview = true;
+        renderScreen();
+        screen.querySelector("[data-choice]:not(:disabled), [data-study=next]")?.focus({ preventScroll: true });
+        break;
       case "reveal": answer(-1); break;
       case "next": next(false); break;
       case "master": next(true); break;
@@ -1080,12 +1129,12 @@ function createStudy(saved = {}) {
     if (current !== "study" || editor.open || showSetup || !run ||
         event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
         event.target.closest("input, select, textarea, [contenteditable]")) return;
-    if (run.picked === null && /^[1-4]$/.test(event.key) && run.pos < run.queue.length) {
+    if (!chineseMasked() && run.picked === null && /^[1-4]$/.test(event.key) && run.pos < run.queue.length) {
       event.preventDefault();
       answer(Number(event.key) - 1);
     }
   });
-  return { renderScreen, snapshot, todayCount };
+  return { renderScreen, snapshot, todayCount, clearChinesePreview };
 }
 
 </script>
