@@ -132,6 +132,7 @@ h1 { font-size: clamp(1.65rem, 4vw, 2.5rem); line-height: 1.2; letter-spacing: -
 .record-main .term { font-family: system-ui, sans-serif; font-weight: 650; color: #133a31; overflow-wrap: anywhere; }
 .record-main .definition { font-size: .93rem; overflow-wrap: anywhere; }
 .record-main .detail { color: var(--muted); font-size: .85rem; overflow-wrap: anywhere; }
+#catalog[data-hide-chinese] .translation { visibility: hidden; }
 .record-main .question { justify-self: start; color: var(--muted); font-size: .8rem; }
 .record-main.option { grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr) 40px; }
 .action {
@@ -380,6 +381,7 @@ const menu = byId("menu");
 const compactNavigation = window.matchMedia("(max-width: 780px)");
 menu.open = !compactNavigation.matches;
 compactNavigation.addEventListener("change", event => { menu.open = !event.matches; });
+const catalog = byId("catalog");
 const search = byId("search");
 const undo = byId("undo");
 const exportButton = byId("export");
@@ -441,11 +443,16 @@ function notice(message) {
   toast.hidden = false;
   noticeTimer = setTimeout(() => { toast.hidden = true; }, 3000);
 }
+function updateChineseVisibility() {
+  catalog.toggleAttribute("data-hide-chinese", hideChinese);
+  chineseButton.textContent = hideChinese ? "显示中文" : "隐藏中文";
+}
 function toggleChinese() {
   hideChinese = !hideChinese;
   study.clearChinesePreview();
+  updateChineseVisibility();
+  if (current === "study") study.renderScreen();
   save();
-  render();
 }
 chineseButton.addEventListener("click", toggleChinese);
 
@@ -476,16 +483,24 @@ function renderNav() {
      </button>`
   ).join("");
 }
+function translation(text) {
+  return text ? `<span class="translation">${escapeHtml(text)}</span>` : "";
+}
+function renderMeaning(text) {
+  return text.split(/(\b(?:adj|adv|prep|pron|conj|aux|det|vi|vt|n|v)\.)/iu)
+    .map((part, index) => index % 2 === 0 ? translation(part) : escapeHtml(part))
+    .join("");
+}
+function renderDetail(text) {
+  const chineseStart = text.search(/\p{Script=Han}/u);
+  if (chineseStart === -1) return escapeHtml(text);
+  const english = text.slice(0, chineseStart).replace(/[\s，、；。！？：“‘（【《]+$/u, "");
+  return escapeHtml(english) + translation(text.slice(english.length));
+}
 function renderEntry(entry) {
   const { id, group } = entry;
-  const [rawTerm, rawMeaning, rawDetail] = valuesFor(entry);
+  const [rawTerm, meaning, detail] = valuesFor(entry);
   const term = escapeHtml(rawTerm);
-  const meaning = hideChinese
-    ? rawMeaning?.match(/\b(?:adj|adv|prep|pron|conj|aux|det|vi|vt|n|v)\./giu)?.join(" ") ?? ""
-    : rawMeaning;
-  const detail = hideChinese && group.section !== "options"
-    ? rawDetail?.split(/\p{Script=Han}/u, 1)[0].replace(/[\s，、；。！？：“‘（【《]+$/u, "")
-    : rawDetail;
   const starred = favorites.has(id);
   const isHidden = hidden.has(id);
   const action = isHidden ? "恢复" : "隐藏";
@@ -494,8 +509,10 @@ function renderEntry(entry) {
     <button class="record-main ${kind}" type="button" data-action="visibility" title="${action}词条"
       aria-label="${action}词条 ${term}">
       <span class="term" lang="en">${term}</span>
-      ${rawMeaning === undefined ? "" : `<span class="definition">${escapeHtml(meaning)}</span>`}
-      ${rawDetail === undefined ? "" : `<span class="${kind === "option" ? "question" : "detail"}">${escapeHtml(detail)}</span>`}
+      ${meaning === undefined ? "" : `<span class="definition">${renderMeaning(meaning)}</span>`}
+      ${detail === undefined ? "" : kind === "option"
+        ? `<span class="question">${escapeHtml(detail)}</span>`
+        : `<span class="detail">${renderDetail(detail)}</span>`}
     </button>
     <button class="action" type="button" data-action="favorite" aria-pressed="${starred}"
       aria-label="${starred ? "取消收藏" : "收藏"} ${term}" title="${starred ? "取消收藏" : "收藏"}">${svg("star")}</button>
@@ -504,11 +521,11 @@ function renderEntry(entry) {
 }
 function render() {
   const [title, info] = views[current];
-  byId("catalog").hidden = current === "study";
+  catalog.hidden = current === "study";
   byId("study").hidden = current !== "study";
   byId("breadcrumb").textContent = `词汇本 / ${title}`;
   exportButton.hidden = current === "study";
-  chineseButton.textContent = hideChinese ? "显示中文" : "隐藏中文";
+  updateChineseVisibility();
   if (current === "study") {
     renderNav();
     study.renderScreen();
