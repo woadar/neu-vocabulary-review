@@ -32,10 +32,13 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus
 [hidden] { display: none !important; }
 .skip { position: absolute; top: -60px; left: 14px; z-index: 10; background: white; padding: 12px; }
 .skip:focus { top: 8px; }
-.layout { display: grid; grid-template-columns: 256px minmax(0, 1fr); min-height: 100vh; }
+.layout {
+  display: grid; grid-template-columns: 256px minmax(0, 1fr); grid-template-rows: auto 1fr;
+  grid-template-areas: "sidebar toolbar" "sidebar content"; min-height: 100vh;
+}
 .layout:has(.menu-panel:not([open])) { grid-template-columns: 72px minmax(0, 1fr); }
 .sidebar {
-  align-self: start; position: sticky; top: 0; height: 100dvh;
+  grid-area: sidebar; align-self: start; position: sticky; top: 0; height: 100dvh;
   padding: 19px 12px; background: #edf3ef; border-right: 1px solid var(--stroke); overflow-y: auto;
 }
 .menu-panel[open] { display: flex; flex-direction: column; min-height: 100%; }
@@ -80,14 +83,15 @@ nav .split { margin: 10px 9px; border-top: 1px solid #d4e0da; }
 .storage { display: flex; align-items: center; gap: 8px; padding: 12px 9px 0; margin-top: auto; color: var(--muted); font-size: .78rem; }
 .status-dot { background: #338c70; width: 7px; height: 7px; border-radius: 50%; flex: none; }
 .storage[data-error] .status-dot { background: #b55b20; }
-main { min-width: 0; }
+main { grid-area: content; min-width: 0; }
 .topbar {
+  grid-area: toolbar; position: sticky; top: 0; z-index: 3;
   min-height: 68px; padding: 0 clamp(20px, 5vw, 74px);
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   background: var(--paper); border-bottom: 1px solid var(--stroke);
 }
-.breadcrumb { font-size: .88rem; color: var(--muted); }
-.topbar-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.breadcrumb { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .88rem; color: var(--muted); }
+.topbar-actions { display: flex; flex: none; gap: 6px; }
 .button {
   border: 1px solid #cbdcd5; background: var(--paper); color: var(--accent);
   border-radius: 8px; padding: 9px 13px; font-size: .88rem; font-weight: 650;
@@ -270,6 +274,13 @@ dialog textarea { resize: vertical; }
 <body>
 <a class="skip" href="#main">跳到词汇列表</a>
 <div class="layout">
+  <div class="topbar" id="topbar">
+    <div class="breadcrumb" id="breadcrumb">词汇本</div>
+    <div class="topbar-actions">
+      <button class="button button-primary" id="export" type="button">导出 Word</button>
+      <button class="button" id="toggle-chinese" type="button">隐藏中文</button>
+    </div>
+  </div>
   <aside class="sidebar">
     <details id="menu" class="menu-panel">
       <summary class="brand" aria-label="词汇菜单">
@@ -283,13 +294,6 @@ dialog textarea { resize: vertical; }
     </details>
   </aside>
   <main id="main">
-    <div class="topbar" id="topbar">
-      <div class="breadcrumb" id="breadcrumb">词汇本</div>
-      <div class="topbar-actions">
-        <button class="button" id="toggle-chinese" type="button">隐藏中文</button>
-        <button class="button button-primary" id="export" type="button">导出 Word</button>
-      </div>
-    </div>
     <div id="study" class="study" hidden></div>
     <div id="catalog" class="content">
       <header class="heading"><h1 id="view-title"></h1><p id="view-info"></p></header>
@@ -503,7 +507,7 @@ function render() {
   byId("catalog").hidden = current === "study";
   byId("study").hidden = current !== "study";
   byId("breadcrumb").textContent = `词汇本 / ${title}`;
-  byId("topbar").hidden = current === "study";
+  exportButton.hidden = current === "study";
   chineseButton.textContent = hideChinese ? "显示中文" : "隐藏中文";
   if (current === "study") {
     renderNav();
@@ -1013,7 +1017,6 @@ function createStudy(saved = {}) {
               ${collocation && entry.group.section !== "options" ? `<p>${escapeHtml(collocation)}</p>` : ""}
             </div>` : ""}
           <div class="quiz-actions">
-            <button type="button" class="button" data-study="toggle-chinese">${hideChinese ? "显示中文" : "隐藏中文"}</button>
             ${masked ? '<button type="button" class="button" data-study="preview-chinese">查看本词释义选项</button>' : ""}
             ${answered ?
               `${masked ? "" : '<button type="button" class="button" data-study="master">已掌握，移出练习</button>'}<button type="button" class="button button-primary" data-study="next">下一词</button>` :
@@ -1102,10 +1105,6 @@ function createStudy(saved = {}) {
       case "again": start(run.source); break;
       case "setup": showSetup = true; showExtras = false; playlistMessage = ""; draw(); break;
       case "speak": speak(); break;
-      case "toggle-chinese":
-        toggleChinese();
-        screen.querySelector("[data-study=toggle-chinese]")?.focus({ preventScroll: true });
-        break;
       case "preview-chinese":
         chinesePreview = true;
         renderScreen();
